@@ -1,0 +1,14 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.node.json" }
+  ],
+
+  "compilerOptions": {
+    // other options
+    "jsx": "react-jsx"
+  },
+
+  "include": ["src/**/*.ts", "src/**/*.tsx", "vite.config.ts"]
+}

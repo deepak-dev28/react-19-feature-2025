@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+.dark body {
+  background-color: #18191A !important;
+  color: #E4E6EB !important;
+}
+
+.dark * {
+  border-color: #23272A !important;
+}
+
+.dark input, .dark select, .dark textarea, .dark button {
+  background-color: #202124 !important;
+  color: #E4E6EB !important;
+  border-color: #23272A !important;
+}
+
+.dark th {
+  background-color: #23272A !important;
+  color: #E4E6EB !important;
+  border-color: #23272A !important;
+}
+
+.dark td {
+  background-color: #202124 !important;
+  color: #E4E6EB !important;
+  border-color: #23272A !important;
+}
