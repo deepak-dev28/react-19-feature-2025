@@ -1,255 +1,235 @@
-import React, { useState, useEffect } from "react";
-import Modal from "../../components/atoms/Modal";
-import { useNavigate } from "react-router-dom";
-import { FaUserEdit, FaTrash, FaPlus } from "react-icons/fa";
+import React, { useState, useEffect, type FormEvent } from "react";
+import { Search, ChevronUp, ChevronDown, Edit } from "lucide-react";
 import type { User } from "../../store/types";
-import { getAllUsersFromLocalStorage } from "../../modules/userHelpers";
+import { getUsers } from "../../modules/userHelpers";
 import AddUserModal from "../molecule/AddUserModal";
 import EditUserModal from "../molecule/EditUserModal";
 
 const UserInfo: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
-  const [editUserId, setEditUserId] = useState<string | null>(null);
-  const [editData, setEditData] = useState<Partial<User>>({});
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
-  const [newUser, setNewUser] = useState<User>({
-    id: "",
+  const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [newUser, setNewUser] = useState<Partial<User>>({
     name: "",
     email: "",
     password: "",
-    isAdmin: false,
-    loginTime: new Date().toISOString(),
+    role: "User",
+    status: "Active",
     phone: "",
     address: "",
-    status: "Active",
-    photo: "",
   });
-  const roles = ["Admin", "User", "Sales Admin"];
-  const statuses = ["Active", "Inactive"];
-  const navigate = useNavigate();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [sortOrder, setSortOrder] = useState("Ascending");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [sortColumn, setSortColumn] = useState("userId");
+
+  const handleSetNewUser = (user: Partial<User>) => {
+    setNewUser(user);
+  };
+
+  const handleEditUser = (user: User) => {
+    setEditingUser(user);
+  };
+
+  const handleUpdateUser = (updatedUser: Partial<User>) => {
+    const updatedUsers = users.map((user) =>
+      user.id === updatedUser.id ? { ...user, ...updatedUser } : user
+    );
+    setUsers(updatedUsers as User[]);
+    localStorage.setItem("user-logins", JSON.stringify(updatedUsers));
+    setEditingUser(null);
+  };
+
+  const handleAddUserSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const newUserWithId: User = {
+      ...newUser,
+      id: `user-${Date.now()}`,
+      userId: `VE${(users.length + 1).toString().padStart(3, "0")}`,
+      age: newUser.age || 0, // Ensure age is saved correctly
+      gender: newUser.gender || "Other", // Ensure gender is saved correctly
+      loginTime: new Date().toISOString(),
+    } as User;
+    const updatedUsers = [...users, newUserWithId];
+    setUsers(updatedUsers);
+    localStorage.setItem("user-logins", JSON.stringify(updatedUsers));
+    setShowAddModal(false);
+    setNewUser({
+      name: "",
+      email: "",
+      password: "",
+      role: "User",
+      status: "Active",
+      phone: "",
+      address: "",
+      age: 0, // Reset age to default number
+      gender: undefined, // Reset gender to undefined
+    });
+  };
 
   useEffect(() => {
     try {
-      let loadedUsers = getAllUsersFromLocalStorage();
+      let loadedUsers: User[] = getUsers();
       if (!Array.isArray(loadedUsers)) loadedUsers = [];
-      if (loadedUsers.length === 0) {
-        const defaultAdmin: User = {
-          id: "user-default-admin",
-          name: "Default Admin",
-          email: "admin@example.com",
-          password: "admin123",
-          isAdmin: true,
-          loginTime: new Date().toISOString(),
-          phone: "",
-          address: "",
-          status: "Active",
-          photo: "",
-        };
-        loadedUsers = [defaultAdmin];
-        localStorage.setItem("user-logins", JSON.stringify(loadedUsers));
-      }
-      setUsers(loadedUsers);
+
+      // Ensure all users have the necessary fields
+      const updatedUsers = loadedUsers.map((user, index) => ({
+        ...user,
+        userId: user.userId || `VE${(index + 1).toString().padStart(3, "0")}`,
+        age: user.age || 0,
+        gender: user.gender || "Other",
+      }));
+      localStorage.setItem("user-logins", JSON.stringify(updatedUsers));
+      setUsers(updatedUsers);
     } catch {
       setUsers([]);
     }
   }, []);
 
-  function handleDelete(id: string) {
-    const updated = users.filter((u) => u.id !== id);
-    setUsers(updated);
-    localStorage.setItem("user-logins", JSON.stringify(updated));
-    setEditUserId(null);
-    setConfirmDeleteId(null);
-    const currentUser = JSON.parse(
-      localStorage.getItem("last-login-email") || '""'
-    );
-    const deletedUser = users.find((u) => u.id === id);
-    if (deletedUser && deletedUser.email === currentUser) {
-      localStorage.removeItem("last-login-email");
-      localStorage.removeItem("last-login-password");
-      localStorage.removeItem("last-login-time");
-      navigate("/login");
-    }
-  }
-
-  function handleEdit(id: string) {
-    setEditUserId(id);
-    const user = users.find((u) => u.id === id);
-    setEditData(user || {});
-  }
-
-  function handleUpdate(e: React.FormEvent) {
-    e.preventDefault();
-    const updated = users.map((u) =>
-      u.id === editUserId ? { ...u, ...editData } : u
-    );
-    setUsers(updated);
-    localStorage.setItem("user-logins", JSON.stringify(updated));
-    setEditUserId(null);
-  }
-
-  function handleAddUser(e: React.FormEvent) {
-    e.preventDefault();
-    if (!newUser.name || !newUser.email || !newUser.password) return;
-    const id = "user-" + Date.now();
-    const userObj: User = {
-      id,
-      name: newUser.name,
-      email: newUser.email,
-      password: newUser.password,
-      isAdmin: newUser.role === "Admin",
-      loginTime: new Date().toISOString(),
-      phone: newUser.phone,
-      address: newUser.address,
-      status: newUser.status,
-      photo: "",
-    };
-    const updated = [userObj, ...users];
-    setUsers(updated);
-    localStorage.setItem("user-logins", JSON.stringify(updated));
-    setShowAddModal(false);
-    setNewUser({
-      id: "",
-      name: "",
-      email: "",
-      password: "",
-      isAdmin: false,
-      loginTime: new Date().toISOString(),
-      phone: "",
-      address: "",
-      status: "Active",
-      photo: "",
+  const handleStatusToggle = (userId: string) => {
+    const updatedUsers = users.map((user) => {
+      if (user.id === userId) {
+        return {
+          ...user,
+          status: user.status === "Active" ? "Inactive" : "Active",
+        };
+      }
+      return user;
     });
-  }
+    setUsers(updatedUsers as User[]); // Explicitly cast to User[]
+    localStorage.setItem("user-logins", JSON.stringify(updatedUsers));
+  };
 
-  function handleRoleChange(id: string, role: string) {
-    const updated = users.map((u) =>
-      u.id === id ? { ...u, isAdmin: role === "Admin" } : u
-    );
-    setUsers(updated);
-    localStorage.setItem("user-logins", JSON.stringify(updated));
-  }
+  const handleSort = (column: string) => {
+    if (sortColumn === column) {
+      setSortOrder(sortOrder === "Ascending" ? "Descending" : "Ascending");
+    } else {
+      setSortColumn(column);
+      setSortOrder("Ascending");
+    }
+  };
 
-  function handleStatusChange(id: string, status: string) {
-    const updated = users.map((u) => (u.id === id ? { ...u, status } : u));
-    setUsers(updated);
-    localStorage.setItem("user-logins", JSON.stringify(updated));
-  }
+  const filteredUsers = users
+    .filter(
+      (user) =>
+        user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        user.userId.toLowerCase().includes(searchTerm.toLowerCase())
+    )
+    .sort((a, b) => {
+      const aValue = a[sortColumn as keyof User];
+      const bValue = b[sortColumn as keyof User];
 
-  if (!users.length)
-    return (
-      <div className="text-red-500">
-        No users found. Please add a user.
-        <br />
-        <pre>
-          {JSON.stringify(localStorage.getItem("user-logins"), null, 2)}
-        </pre>
+      if (aValue === undefined || bValue === undefined) return 0;
+
+      if (sortOrder === "Ascending") {
+        return String(aValue).localeCompare(String(bValue));
+      } else {
+        return String(bValue).localeCompare(String(aValue));
+      }
+    });
+
+  const paginatedUsers = filteredUsers.slice(
+    (currentPage - 1) * rowsPerPage,
+    currentPage * rowsPerPage
+  );
+
+  const totalPages = Math.ceil(filteredUsers.length / rowsPerPage);
+
+  const SortableHeader = ({
+    column,
+    label,
+  }: {
+    column: string;
+    label: string;
+  }) => (
+    <th
+      className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
+      onClick={() => handleSort(column)}
+    >
+      <div className="flex items-center">
+        {label}
+        {sortColumn === column &&
+          (sortOrder === "Ascending" ? (
+            <ChevronUp size={16} />
+          ) : (
+            <ChevronDown size={16} />
+          ))}
       </div>
-    );
+    </th>
+  );
 
   return (
-    <div className="p-4">
-      <div className="flex justify-between items-center mb-8">
-        <h2 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
-          User Management
-        </h2>
-        <button
-          className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-xl shadow-lg flex items-center gap-2 font-bold hover:scale-105 transition-transform"
-          onClick={() => setShowAddModal(true)}
-        >
-          <FaPlus /> Add User
-        </button>
+    <div className="p-8 bg-gray-50 min-h-screen">
+      <h1 className="text-2xl font-bold mb-6">User Management</h1>
+      <div className="flex justify-between items-center mb-4">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <input
+            type="text"
+            placeholder="Search users..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-10 pr-4 py-2 border rounded-lg w-80"
+          />
+        </div>
       </div>
-      <div className="overflow-x-auto rounded-2xl shadow-xl">
-        <table className="min-w-full bg-white dark:bg-gray-900 rounded-2xl">
-          <thead className="bg-gray-100 dark:bg-gray-800">
+      <div className="bg-white shadow-md rounded-lg overflow-hidden">
+        <table className="min-w-full">
+          <thead className="bg-gray-100">
             <tr>
-              <th className="py-4 px-6 text-left text-lg font-semibold text-gray-700 dark:text-gray-200">
-                Avatar
+              <SortableHeader column="userId" label="User ID" />
+              <SortableHeader column="name" label="Name" />
+              <SortableHeader column="email" label="Email" />
+              <SortableHeader column="age" label="Age" />
+              <SortableHeader column="gender" label="Gender" />
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <button className="font-medium uppercase">
+                  Disable/Enable
+                </button>
               </th>
-              <th className="py-4 px-6 text-left text-lg font-semibold text-gray-700 dark:text-gray-200">
-                Name
-              </th>
-              <th className="py-4 px-6 text-left text-lg font-semibold text-gray-700 dark:text-gray-200">
-                Email
-              </th>
-              <th className="py-4 px-6 text-left text-lg font-semibold text-gray-700 dark:text-gray-200">
-                Role
-              </th>
-              <th className="py-4 px-6 text-left text-lg font-semibold text-gray-700 dark:text-gray-200">
-                Status
-              </th>
-              <th className="py-4 px-6 text-left text-lg font-semibold text-gray-700 dark:text-gray-200">
-                Phone
-              </th>
-              <th className="py-4 px-6 text-left text-lg font-semibold text-gray-700 dark:text-gray-200">
-                Address
-              </th>
-              <th className="py-4 px-6 text-left text-lg font-semibold text-gray-700 dark:text-gray-200">
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Actions
               </th>
             </tr>
           </thead>
-          <tbody>
-            {users.map((user) => (
-              <tr
-                key={user.id}
-                className="hover:bg-blue-50 dark:hover:bg-gray-800 transition border-b border-gray-100 dark:border-gray-800"
-              >
-                <td className="py-3 px-6">
-                  <img
-                    src={user.photo || "/vite.svg"}
-                    alt="avatar"
-                    className="w-12 h-12 rounded-full border-2 border-blue-400 shadow"
-                  />
+          <tbody className="divide-y divide-gray-200">
+            {paginatedUsers.map((user) => (
+              <tr key={user.id}>
+                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-blue-600">
+                  {user.userId}
                 </td>
-                <td className="py-3 px-6 font-semibold text-lg">{user.name}</td>
-                <td className="py-3 px-6 text-base">{user.email}</td>
-                <td className="py-3 px-6">
-                  <select
-                    value={user.isAdmin ? "Admin" : "User"}
-                    onChange={(e) => handleRoleChange(user.id, e.target.value)}
-                    className="border rounded px-3 py-2 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 font-semibold"
-                  >
-                    {roles.map((role) => (
-                      <option key={role} value={role}>
-                        {role}
-                      </option>
-                    ))}
-                  </select>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  {user.name}
                 </td>
-                <td className="py-3 px-6">
-                  <select
-                    value={user.status || "Active"}
-                    onChange={(e) =>
-                      handleStatusChange(user.id, e.target.value)
-                    }
-                    className="border rounded px-3 py-2 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 font-semibold"
-                  >
-                    {statuses.map((status) => (
-                      <option key={status} value={status}>
-                        {status}
-                      </option>
-                    ))}
-                  </select>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  {user.email}
                 </td>
-                <td className="py-3 px-6 text-base">{user.phone || "-"}</td>
-                <td className="py-3 px-6 text-base">{user.address || "-"}</td>
-                <td className="py-3 px-6 flex gap-3">
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  {user.age ? user.age.toString() : "N/A"}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  {user.gender || "N/A"}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm">
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={user.status === "Active"}
+                      onChange={() => handleStatusToggle(user.id)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-teal-600"></div>
+                  </label>
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                   <button
-                    className="text-blue-600 bg-blue-100 hover:bg-blue-200 rounded-full p-2 shadow"
-                    onClick={() => handleEdit(user.id)}
-                    title="Edit"
+                    onClick={() => handleEditUser(user)}
+                    className="text-indigo-600 hover:text-indigo-900 flex items-center"
                   >
-                    <FaUserEdit />
-                  </button>
-                  <button
-                    className="text-red-600 bg-red-100 hover:bg-red-200 rounded-full p-2 shadow"
-                    onClick={() => setConfirmDeleteId(user.id)}
-                    title="Delete"
-                  >
-                    <FaTrash />
+                    <Edit size={16} className="mr-1" />
+                    Update Details
                   </button>
                 </td>
               </tr>
@@ -257,53 +237,66 @@ const UserInfo: React.FC = () => {
           </tbody>
         </table>
       </div>
-      {/* Add User Modal */}
+      <div className="flex justify-between items-center mt-4">
+        <div className="flex items-center">
+          <span className="mr-2 text-sm text-gray-700">Rows per page:</span>
+          <select
+            value={rowsPerPage}
+            onChange={(e) => {
+              setRowsPerPage(Number(e.target.value));
+              setCurrentPage(1);
+            }}
+            className="border rounded-lg px-2 py-1"
+          >
+            <option value={5}>5</option>
+            <option value={10}>10</option>
+            <option value={20}>20</option>
+          </select>
+          <select
+            value={sortOrder}
+            onChange={(e) => setSortOrder(e.target.value)}
+            className="border rounded-lg px-2 py-1 ml-4"
+          >
+            <option value="Ascending">Ascending</option>
+            <option value="Descending">Descending</option>
+          </select>
+        </div>
+        <div className="flex items-center">
+          <button
+            onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+            disabled={currentPage === 1}
+            className="px-3 py-1 border rounded-lg disabled:opacity-50"
+          >
+            &lt;
+          </button>
+          <span className="px-3 py-1">
+            Page {currentPage} of {totalPages}
+          </span>
+          <button
+            onClick={() =>
+              setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+            }
+            disabled={currentPage === totalPages}
+            className="px-3 py-1 border rounded-lg disabled:opacity-50"
+          >
+            &gt;
+          </button>
+        </div>
+      </div>
       <AddUserModal
         show={showAddModal}
-        roles={roles}
-        statuses={statuses}
-        newUser={newUser}
-        setNewUser={setNewUser}
+        newUser={newUser as User}
+        setNewUser={handleSetNewUser}
         onClose={() => setShowAddModal(false)}
-        onSubmit={handleAddUser}
+        onSubmit={handleAddUserSubmit}
       />
-      {/* Edit User Modal */}
-      <EditUserModal
-        show={!!editUserId}
-        statuses={statuses}
-        editData={editData}
-        setEditData={setEditData}
-        onClose={() => setEditUserId(null)}
-        onSubmit={handleUpdate}
-      />
-      {/* Confirm Delete Modal remains inline */}
-      {confirmDeleteId && (
-        <Modal onClose={() => setConfirmDeleteId(null)}>
-          <div className="space-y-4">
-            <h3 className="text-xl font-bold text-red-600">Confirm Delete</h3>
-            <p>
-              Are you sure you want to delete this user? This action cannot be
-              undone.
-            </p>
-            <div className="flex gap-4 justify-end">
-              <button
-                className="px-4 py-2 bg-gray-300 rounded"
-                onClick={() => setConfirmDeleteId(null)}
-              >
-                Cancel
-              </button>
-              <button
-                className="px-4 py-2 bg-red-600 text-white rounded"
-                onClick={() => {
-                  handleDelete(confirmDeleteId!);
-                  setConfirmDeleteId(null);
-                }}
-              >
-                Yes, Delete
-              </button>
-            </div>
-          </div>
-        </Modal>
+      {editingUser && (
+        <EditUserModal
+          show={!!editingUser}
+          user={editingUser}
+          onClose={() => setEditingUser(null)}
+          onSave={handleUpdateUser}
+        />
       )}
     </div>
   );

@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { NavLink } from "react-router-dom";
+import { Home, LayoutDashboard, History, Shield } from "lucide-react";
 
 export default function Sidebar({
   sidebarOpen,
@@ -35,28 +36,32 @@ export default function Sidebar({
           className={({ isActive }) => navLinkClass(isActive)}
           onClick={() => setSidebarOpen(false)}
         >
+          <Home className="mr-2 h-5 w-5" />
           Home
+        </NavLink>
+        <NavLink
+          to="/dashboard"
+          className={({ isActive }) => navLinkClass(isActive)}
+          onClick={() => setSidebarOpen(false)}
+        >
+          <LayoutDashboard className="mr-2 h-5 w-5" />
+          Dashboard
         </NavLink>
         <NavLink
           to="/history"
           className={({ isActive }) => navLinkClass(isActive)}
           onClick={() => setSidebarOpen(false)}
         >
+          <History className="mr-2 h-5 w-5" />
           History
         </NavLink>
         {/* Profile link removed */}
-        <NavLink
-          to="/settings"
-          className={({ isActive }) => navLinkClass(isActive)}
-          onClick={() => setSidebarOpen(false)}
-        >
-          Settings
-        </NavLink>
         <NavLink
           to="/admin"
           className={({ isActive }) => navLinkClass(isActive)}
           onClick={() => setSidebarOpen(false)}
         >
+          <Shield className="mr-2 h-5 w-5" />
           Admin Panel
         </NavLink>
       </nav>
@@ -66,7 +71,7 @@ export default function Sidebar({
 
 function navLinkClass(isActive: boolean) {
   return (
-    "block px-3 py-2 rounded transition-all font-semibold hover:bg-orange-200 dark:hover:bg-purple-800 " +
+    "flex items-center px-3 py-2 rounded transition-all font-semibold hover:bg-orange-200 dark:hover:bg-purple-800 " +
     (isActive
       ? "bg-gradient-to-r from-orange-400 to-yellow-400 dark:from-indigo-700 dark:to-purple-700 text-white shadow"
       : "text-gray-800 dark:text-gray-200")

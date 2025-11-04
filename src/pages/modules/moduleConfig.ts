@@ -35,4 +35,6 @@ export const modules = [
     description: "Check the readability of your content.",
     promptPrefix: "Check the readability of the following text:",
   },
+
+  
 ];

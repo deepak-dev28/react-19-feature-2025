@@ -3,7 +3,9 @@ import React, { createContext, useSyncExternalStore } from "react";
 interface User {
   id: string;
   email: string;
-  loginTime: number;
+  role?: string;
+  loginTime: string;
+  joinDate?: string;
   name?: string;
   isAdmin?: boolean;
   phone?: string;
@@ -31,6 +33,7 @@ interface AuthContextType {
     address?: string,
     status?: string
   ) => boolean;
+  updateUser: (updatedInfo: Partial<User>) => void;
 }
 
 const authStore = {
@@ -46,7 +49,9 @@ const authStore = {
   },
 };
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+export const AuthContext = createContext<AuthContextType | undefined>(
+  undefined
+);
 
 function saveUserToLocalStorage(
   user: User & {
@@ -91,13 +96,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       (u) => u.email === email && (!password || u.password === password)
     );
     if (found) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { password, ...userToSet } = found;
       const newUser = {
-        id: found.id,
-        email: found.email,
-        loginTime: Date.now(),
-        // Optionally include name and isAdmin if present
-        ...(found.name ? { name: found.name } : {}),
-        ...(found.isAdmin ? { isAdmin: found.isAdmin } : {}),
+        ...userToSet,
+        loginTime: new Date().toISOString(),
       };
       authStore.setUser(newUser as User);
       return true;
@@ -128,7 +131,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       name,
       email,
       isAdmin,
-      loginTime: Date.now(),
+      loginTime: new Date().toISOString(),
       password,
       phone,
       address,
@@ -139,18 +142,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   function logout() {
+    if (authStore.user) {
+      const users: (User & {
+        password?: string;
+        phone?: string;
+        address?: string;
+        status?: string;
+        logoutTime?: string;
+      })[] = JSON.parse(localStorage.getItem("user-logins") || "[]");
+      const userIndex = users.findIndex(
+        (u) => u.email === authStore.user!.email
+      );
+      if (userIndex !== -1) {
+        users[userIndex].logoutTime = new Date().toISOString();
+        localStorage.setItem("user-logins", JSON.stringify(users));
+      }
+    }
     authStore.setUser(null);
   }
 
+  const updateUser = (updatedInfo: Partial<User>) => {
+    if (user) {
+      const users = JSON.parse(localStorage.getItem("user-logins") || "[]");
+      const updatedUsers = users.map((u: User) =>
+        u.id === user.id ? { ...u, ...updatedInfo } : u
+      );
+      localStorage.setItem("user-logins", JSON.stringify(updatedUsers));
+      const updatedCurrentUser = { ...user, ...updatedInfo };
+      authStore.setUser(updatedCurrentUser);
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, login, logout, register }}>
+    <AuthContext.Provider value={{ user, login, logout, register, updateUser }}>
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  const ctx = React.useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
-  return ctx;
 }
